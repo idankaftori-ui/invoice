@@ -1,0 +1,19 @@
+# Safe invoice import – draft ONLY
+
+Do not publish to GitHub Pages or merge without review. No real ledger, credentials, Drive files or summary were modified while implementing this branch.
+
+## What the draft changes
+- Canonical A:N columns: date, document number, vendor, description, category, type, entry, net, actual document tax, gross, currency, notes, source Drive URL, record UUID. Writes use RAW, full source link and stable ID; verify read-back. Original currency, exact source net/tax/gross, BOI rate/date and tax jurisdiction are serialized as a versioned metadata suffix in Notes. Reporting values H:J are ILS with consistent rounding.
+- Reads recognize old shifted 15-column records by type location; missing IDs, missing metadata, mixed currency and legacy rows are visibly unverified. Existing rows are not migrated or overwritten. Unknown structure blocks writes. Destination tab must have canonical header. Current 2026 workbook is mixed, so the draft summary excludes unverified rows.
+- Exact named owner-only root/year/expense/income/document folders and workbook discovery (pagination and parent ID); no automatic folder/workbook creation. Ambiguity or missing expected root blocks import. Source name collision blocks re-upload; existing archived source may be reviewed via scoped Drive scanning. Batch is sequential review, never auto-save.
+- User explicitly selects document kind, actual tax jurisdiction and declared status, and confirms source. No automatic tax reclaim or recognized-expense percentage; foreign VAT is separately identified, not assumed Israeli VAT. FX conversion blocked if unavailable. Credit/refund must be negative, linked to a matching existing charge; the user attests actual posted refund, not an approval notice.
+- Live spreadsheet read before duplicate check and append; vendor+document ID, or same vendor/date/currency/amount (including invoice/receipt duplicates), or source URL. Potential duplicates stop import rather than silently count. Concurrent clients remain a race: Sheets lacks unique/transactional constraints; final readback catches duplicate UUID, not a distinct-UUID concurrent duplicate. Review before retry.
+- Upload keeps original file, not processed photo. If Drive upload succeeds but append fails, retain URL for retry; re-running discovery from Drive can reconcile. No silent deletion of original.
+- OCR requires per-document consent BEFORE transmitting bytes to Cloudflare worker / Claude. Decline or extractor failure leaves manual source-review fields with no automatic ledger write. API key wizard no longer requests an Anthropic key.
+- Summary written only after a reviewed successful append, into separate `סיכום מאומת — טיוטה` tab, showing coverage and an explicit partial status, excluding unverified rows. Older `סיכום` is never overwritten. This is not an annual tax return or filing.
+
+## Reproduction and limitations
+`node invoice-safety.test.js` verifies pure model and actual browser script functions with mocked Google APIs only. Browser live UI not tested on this isolated draft and no external provider was called. Requires authenticated controlled test with synthetic invoices and an isolated Drive workspace before publishing. BOI network/rate response format not validated live.
+- Existing app's legacy upload-less manual, Excel import, review save, edit and delete are deliberately blocked rather than allowing a bypass of validation. Existing documents for annual report remain accessible as source archive; new nonfinancial document-only import should be restored separately with release approval (not silently counted as expense). New year creation is manual until safe destination provisioning is tested. 
+- Existing workbook's historical rows need an explicit reconciliation/migration with accountant. No claims of tax deductibility/credit. 
+- Production branch remains untouched.
